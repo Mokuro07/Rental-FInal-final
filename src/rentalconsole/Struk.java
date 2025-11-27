@@ -3,8 +3,8 @@ package rentalconsole;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.text.SimpleDateFormat; // Import untuk format tanggal/jam
 import javax.swing.JOptionPane;
-import rentalconsole.Sewa;
 
 public class Struk extends javax.swing.JFrame {
 
@@ -15,26 +15,24 @@ public class Struk extends javax.swing.JFrame {
         initComponents();
     }
 
-    // --- CONSTRUCTOR UTAMA (PENTING) ---
-    // Menerima ID User untuk mencari transaksi terakhirnya
+// --- CONSTRUCTOR UTAMA ---
     public Struk(int idUser) {
         initComponents();
         this.idUser = idUser;
         setLocationRelativeTo(null);
         
-        // Buat panel transparan sedikit biar estetik (Opsional)
+        // Buat panel transparan
         jPanel2.setBackground(new java.awt.Color(255, 255, 255, 220)); 
         
         loadDataTransaksi();
     }
 
-    private void loadDataTransaksi() {
+private void loadDataTransaksi() {
         try {
             Connection con = ConnectorDB.configDB();
             
-            // Query: Ambil transaksi TERAKHIR dari user ini
-            // Kita join tabel SEWA, PENYEWA, dan RENTAL_KONSOL
-            String sql = "SELECT p.username, r.jenis_konsol, r.kategori, s.durasi_jam, s.total_harga " +
+            // QUERY UPDATE: Tambahkan 's.tanggal_sewa'
+            String sql = "SELECT p.username, r.jenis_konsol, r.kategori, s.durasi_jam, s.total_harga, s.tanggal_sewa " +
                          "FROM sewa s " +
                          "JOIN penyewa p ON s.id_penyewa = p.id_penyewa " +
                          "JOIN rental_konsol r ON s.id_konsol = r.id_konsol " +
@@ -47,20 +45,35 @@ public class Struk extends javax.swing.JFrame {
             ResultSet rs = ps.executeQuery();
 
             if (rs.next()) {
-                // Set Data ke Label UI
+                // 1. Set Data Text Biasa
                 Usn.setText(rs.getString("username"));
                 JenisKonsol.setText(rs.getString("jenis_konsol"));
                 Kelas.setText(rs.getString("kategori"));
                 Durasi.setText(rs.getInt("durasi_jam") + " Jam");
                 
-                // Format Rupiah sederhana
+                // 2. Format Rupiah
                 double total = rs.getDouble("total_harga");
                 totalTagihan.setText("Rp " + (int)total);
+                
+                // 3. AMBIL & FORMAT TANGGAL + JAM
+                // Ambil data mentah dari database (Format: YYYY-MM-DD HH:MM:SS)
+                java.sql.Timestamp timestamp = rs.getTimestamp("tanggal_sewa");
+                
+                // Format Tanggal (Contoh: 27 November 2023)
+                SimpleDateFormat dateFmt = new SimpleDateFormat("dd MMMM yyyy");
+                // Format Jam (Contoh: 14:00)
+                SimpleDateFormat timeFmt = new SimpleDateFormat("HH:mm");
+                
+                // Tampilkan ke Label
+                Tanggal.setText(dateFmt.format(timestamp));
+                Jam.setText(timeFmt.format(timestamp) + " WIB");
+                
             } else {
                 JOptionPane.showMessageDialog(this, "Data transaksi tidak ditemukan!");
             }
             
-            con.close(); // Tutup koneksi
+            rs.close();
+            ps.close();
             
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, "Gagal load struk: " + e.getMessage());
@@ -82,6 +95,10 @@ public class Struk extends javax.swing.JFrame {
         Kelas = new javax.swing.JLabel();
         totalTagihan = new javax.swing.JLabel();
         btnSelesai = new javax.swing.JButton();
+        jLabel7 = new javax.swing.JLabel();
+        Tanggal = new javax.swing.JLabel();
+        jLabel8 = new javax.swing.JLabel();
+        Jam = new javax.swing.JLabel();
         jLabel2 = new javax.swing.JLabel();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
@@ -130,16 +147,32 @@ public class Struk extends javax.swing.JFrame {
             }
         });
 
+        jLabel7.setFont(new java.awt.Font("Poppins", 0, 14)); // NOI18N
+        jLabel7.setText("Tanggal");
+
+        Tanggal.setFont(new java.awt.Font("Poppins", 0, 14)); // NOI18N
+        Tanggal.setText("ResultUSN");
+
+        jLabel8.setFont(new java.awt.Font("Poppins", 0, 14)); // NOI18N
+        jLabel8.setText("Jam");
+
+        Jam.setFont(new java.awt.Font("Poppins", 0, 14)); // NOI18N
+        Jam.setText("ResultUSN");
+
         javax.swing.GroupLayout jPanel2Layout = new javax.swing.GroupLayout(jPanel2);
         jPanel2.setLayout(jPanel2Layout);
         jPanel2Layout.setHorizontalGroup(
             jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel2Layout.createSequentialGroup()
+                .addGap(78, 78, 78)
+                .addComponent(btnSelesai)
+                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+            .addGroup(jPanel2Layout.createSequentialGroup()
                 .addGap(18, 18, 18)
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(jPanel2Layout.createSequentialGroup()
                         .addComponent(jLabel6)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                         .addComponent(totalTagihan, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                     .addGroup(jPanel2Layout.createSequentialGroup()
                         .addComponent(jLabel1)
@@ -149,19 +182,22 @@ public class Struk extends javax.swing.JFrame {
                         .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(jLabel3)
                             .addComponent(jLabel4)
+                            .addComponent(jLabel7)
+                            .addComponent(jLabel8)
                             .addComponent(jLabel5))
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(Kelas, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                             .addComponent(Durasi, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                             .addGroup(jPanel2Layout.createSequentialGroup()
-                                .addComponent(JenisKonsol, javax.swing.GroupLayout.DEFAULT_SIZE, 133, Short.MAX_VALUE)
+                                .addComponent(JenisKonsol, javax.swing.GroupLayout.DEFAULT_SIZE, 135, Short.MAX_VALUE)
                                 .addGap(13, 13, 13))
-                            .addComponent(Kelas, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
+                            .addGroup(jPanel2Layout.createSequentialGroup()
+                                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                                    .addComponent(Tanggal)
+                                    .addComponent(Jam))
+                                .addGap(0, 0, Short.MAX_VALUE)))))
                 .addContainerGap())
-            .addGroup(jPanel2Layout.createSequentialGroup()
-                .addGap(78, 78, 78)
-                .addComponent(btnSelesai)
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         jPanel2Layout.setVerticalGroup(
             jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -180,18 +216,26 @@ public class Struk extends javax.swing.JFrame {
                     .addComponent(Durasi))
                 .addGap(35, 35, 35)
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel7)
+                    .addComponent(Tanggal))
+                .addGap(35, 35, 35)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(jLabel8)
+                    .addComponent(Jam))
+                .addGap(34, 34, 34)
+                .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel5)
                     .addComponent(Kelas))
-                .addGap(35, 35, 35)
+                .addGap(33, 33, 33)
                 .addGroup(jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(jLabel6)
                     .addComponent(totalTagihan))
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 35, Short.MAX_VALUE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 58, Short.MAX_VALUE)
                 .addComponent(btnSelesai)
                 .addGap(31, 31, 31))
         );
 
-        jPanel1.add(jPanel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 90, 260, 380));
+        jPanel1.add(jPanel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(30, 30, 260, 490));
 
         jLabel2.setIcon(new javax.swing.ImageIcon(getClass().getResource("/rentalconsole/BG/iPhone SE - 4.png"))); // NOI18N
         jLabel2.setText("jLabel2");
@@ -258,8 +302,10 @@ public class Struk extends javax.swing.JFrame {
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JLabel Durasi;
+    private javax.swing.JLabel Jam;
     private javax.swing.JLabel JenisKonsol;
     private javax.swing.JLabel Kelas;
+    private javax.swing.JLabel Tanggal;
     private javax.swing.JLabel Usn;
     private javax.swing.JButton btnSelesai;
     private javax.swing.JLabel jLabel1;
@@ -268,6 +314,8 @@ public class Struk extends javax.swing.JFrame {
     private javax.swing.JLabel jLabel4;
     private javax.swing.JLabel jLabel5;
     private javax.swing.JLabel jLabel6;
+    private javax.swing.JLabel jLabel7;
+    private javax.swing.JLabel jLabel8;
     private javax.swing.JPanel jPanel1;
     private javax.swing.JPanel jPanel2;
     private javax.swing.JLabel totalTagihan;

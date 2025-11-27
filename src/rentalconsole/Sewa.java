@@ -5,12 +5,15 @@ import java.awt.event.ActionListener;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import javax.swing.JOptionPane;
+import java.util.Calendar;
+import java.util.Date;
 
 public class Sewa extends javax.swing.JFrame {
 
     private int idUser;
     private double currentTotalHarga = 0; // Menyimpan harga sementara
 
+// --- CONSTRUCTOR UTAMA ---
     public Sewa(int idUser) {
         this.idUser = idUser;
         initComponents();
@@ -23,15 +26,30 @@ public class Sewa extends javax.swing.JFrame {
         initCustom();
     }
 
-    private void initCustom() {
+private void initCustom() {
         setLocationRelativeTo(null);
 
-        // 1. SET MODEL COMBOBOX
+        // 1. SETUP MODEL COMBOBOX
         PilihKonsol.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Jenis Konsol", "PS5", "XBOX", "NITENDO" }));
         PilihKelas.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Pilih Kelas", "REGULER", "VIP" }));
         Durasi.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "1", "2", "3", "4", "5" }));
 
-        // 2. TAMBAHKAN LISTENER (Agar harga berubah otomatis saat dipilih)
+        // 2. ISI COMBOBOX JAM (08:00 - 00:00)
+        javax.swing.DefaultComboBoxModel<String> modelJam = new javax.swing.DefaultComboBoxModel<>();
+        modelJam.addElement("Pilih Jam");
+        
+        // Loop dari jam 8 pagi sampai 24 (Dimana 24 = 00:00)
+        for (int i = 8; i <= 24; i++) {
+            if (i == 24) {
+                modelJam.addElement("00:00"); // Ubah 24 jadi 00:00
+            } else {
+                String jam = String.format("%02d:00", i);
+                modelJam.addElement(jam);
+            }
+        }
+        PilihJam.setModel(modelJam);
+        
+        // 3. LISTENER UPDATE HARGA OTOMATIS
         ActionListener updateHargaListener = new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -43,96 +61,99 @@ public class Sewa extends javax.swing.JFrame {
         PilihKelas.addActionListener(updateHargaListener);
         Durasi.addActionListener(updateHargaListener);
         
-        // 3. Action Tombol Pesan
+        // 4. TOMBOL PESAN
         pesanbtn.addActionListener(evt -> prosesPesan());
     }
 
-    // ================== LOGIKA HITUNG HARGA ==================
+// ================== LOGIKA HITUNG HARGA ==================
     private void hitungDanTampilHarga() {
-        String konsol = PilihKonsol.getSelectedItem().toString();
-        String kelas  = PilihKelas.getSelectedItem().toString();
-        String durasiStr = Durasi.getSelectedItem().toString();
-
-        // Harga Dasar Per Jam
-        double hargaPerJam = 0;
-
-        if (konsol.equals("PS5")) {
-            if (kelas.equals("REGULER")) hargaPerJam = 10000;
-            else if (kelas.equals("VIP")) hargaPerJam = 15000;
-            
-        } else if (konsol.equals("XBOX")) {
-            if (kelas.equals("REGULER")) hargaPerJam = 7000;
-            else if (kelas.equals("VIP")) hargaPerJam = 10000;
-            
-        } else if (konsol.equals("NITENDO")) {
-            if (kelas.equals("REGULER")) hargaPerJam = 5000;
-            else if (kelas.equals("VIP")) hargaPerJam = 8000;
-        }
-
-        // Hitung Total
-        int durasi = 0;
         try {
-            durasi = Integer.parseInt(durasiStr);
-        } catch (NumberFormatException e) {
-            durasi = 0;
-        }
+            String konsol = PilihKonsol.getSelectedItem().toString();
+            String kelas  = PilihKelas.getSelectedItem().toString();
+            String durasiStr = Durasi.getSelectedItem().toString();
 
-        currentTotalHarga = hargaPerJam * durasi;
+            double hargaPerJam = 0;
 
-        // Tampilkan ke Label (Pastikan nama variabel labelmu lblTotal)
-        // Format Rp
-        totalTagihan.setText("" + (int)currentTotalHarga);
+            if (konsol.equals("PS5")) {
+                if (kelas.equals("REGULER")) hargaPerJam = 10000;
+                else if (kelas.equals("VIP")) hargaPerJam = 15000;
+            } else if (konsol.equals("XBOX")) {
+                if (kelas.equals("REGULER")) hargaPerJam = 7000;
+                else if (kelas.equals("VIP")) hargaPerJam = 10000;
+            } else if (konsol.equals("NITENDO")) {
+                if (kelas.equals("REGULER")) hargaPerJam = 5000;
+                else if (kelas.equals("VIP")) hargaPerJam = 8000;
+            }
+
+            int durasi = 0;
+            try {
+                durasi = Integer.parseInt(durasiStr);
+            } catch (NumberFormatException e) { durasi = 0; }
+
+            currentTotalHarga = hargaPerJam * durasi;
+            totalTagihan.setText("" + (int)currentTotalHarga);
+            
+        } catch (Exception e) {}
     }
 
-    // ================== PROSES PESAN ==================
+// ================== LOGIKA PROSES PESAN ==================
     private void prosesPesan() {
         String konsol = PilihKonsol.getSelectedItem().toString();
         String kelas  = PilihKelas.getSelectedItem().toString();
+        String jam    = PilihJam.getSelectedItem().toString();
         java.util.Date tanggal = PilihTanggal.getDate();
 
-        // Validasi
-        if (currentTotalHarga == 0 || tanggal == null || konsol.equals("Jenis Konsol")) {
-            JOptionPane.showMessageDialog(this, "Mohon lengkapi data pesanan!");
+        if (currentTotalHarga == 0 || tanggal == null || konsol.equals("Jenis Konsol") || jam.equals("Pilih Jam")) {
+            JOptionPane.showMessageDialog(this, "Mohon lengkapi data pesanan (Termasuk Jam)!");
             return;
         }
         
-        // Cek Stok
+        // Cek Stok Real-time (Sesuai Logic Hari Ini)
         int sisaStok = ConsoleStockDB.getSisaStok(konsol, kelas);
         if (sisaStok <= 0) {
-            JOptionPane.showMessageDialog(this, "Stok " + konsol + " " + kelas + " Habis!");
+            JOptionPane.showMessageDialog(this, "Stok " + konsol + " " + kelas + " untuk hari ini HABIS!");
             return;
         }
 
         int idKonsol = ConsoleStockDB.getIdKonsol(konsol, kelas);
         int durasi = Integer.parseInt(Durasi.getSelectedItem().toString());
 
-        // Simpan ke DB dengan Total Harga
         if (simpanTransaksi(idKonsol, tanggal, durasi, currentTotalHarga)) {
-            
-            // Kurangi Stok
-            ConsoleStockDB.kurangiStok(konsol, kelas, 1);
-            
             this.dispose();
-            // Kirim ID USER dan TOTAL HARGA ke KonfirmBayar
             new KonfirmBayar(this.idUser, currentTotalHarga).setVisible(true);
         }
     }
 
-    // ================== SIMPAN KE DATABASE ==================
+// ================== SIMPAN KE DATABASE ==================
     private boolean simpanTransaksi(int idKonsol, java.util.Date tgl, int durasi, double total) {
-        // SQL UPDATE: Menambahkan kolom total_harga
         String sql = "INSERT INTO sewa (id_penyewa, id_admin, id_konsol, tanggal_sewa, durasi_jam, total_harga) "
                    + "VALUES (?, ?, ?, ?, ?, ?)";
         
         try (Connection con = ConnectorDB.configDB();
              PreparedStatement ps = con.prepareStatement(sql)) {
             
+            // --- LOGIKA GABUNGKAN TANGGAL + JAM ---
+            String jamDipilih = PilihJam.getSelectedItem().toString();
+            int jamInt = 0;
+            
+            // Jika pilih 00:00, jamInt jadi 0
+            if (!jamDipilih.equals("00:00")) {
+                jamInt = Integer.parseInt(jamDipilih.substring(0, 2));
+            }
+            
+            Calendar cal = Calendar.getInstance();
+            cal.setTime(tgl);                       
+            cal.set(Calendar.HOUR_OF_DAY, jamInt);  
+            cal.set(Calendar.MINUTE, 0);            
+            cal.set(Calendar.SECOND, 0);            
+            cal.set(Calendar.MILLISECOND, 0);       
+            
             ps.setInt(1, this.idUser);
-            ps.setInt(2, 1); // ID Admin default
+            ps.setInt(2, 1); 
             ps.setInt(3, idKonsol);
-            ps.setTimestamp(4, new java.sql.Timestamp(tgl.getTime()));
+            ps.setTimestamp(4, new java.sql.Timestamp(cal.getTimeInMillis())); 
             ps.setInt(5, durasi);
-            ps.setDouble(6, total); // Masukkan Total Harga
+            ps.setDouble(6, total); 
             
             ps.executeUpdate();
             return true;
@@ -155,6 +176,7 @@ public class Sewa extends javax.swing.JFrame {
         PilihTanggal = new com.toedter.calendar.JDateChooser();
         jLabel5 = new javax.swing.JLabel();
         totalTagihan = new javax.swing.JLabel();
+        PilihJam = new javax.swing.JComboBox<>();
         jPanel2 = new javax.swing.JPanel();
         jLabel4 = new javax.swing.JLabel();
         jLabel22 = new javax.swing.JLabel();
@@ -171,7 +193,7 @@ public class Sewa extends javax.swing.JFrame {
         PilihKonsol.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Jenis Konsol", "PS5", "XBOX", "NITENDO" }));
 
         jLabel2.setFont(new java.awt.Font("Poppins", 0, 18)); // NOI18N
-        jLabel2.setText("Tanggal");
+        jLabel2.setText("Tanggal & Jam");
 
         jLabel3.setFont(new java.awt.Font("Poppins", 0, 18)); // NOI18N
         jLabel3.setText("Durasi");
@@ -187,6 +209,9 @@ public class Sewa extends javax.swing.JFrame {
         jLabel5.setText("Total:");
 
         totalTagihan.setFont(new java.awt.Font("Poppins", 0, 14)); // NOI18N
+
+        PilihJam.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        PilihJam.addActionListener(this::PilihJamActionPerformed);
 
         javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
         jPanel1.setLayout(jPanel1Layout);
@@ -205,7 +230,8 @@ public class Sewa extends javax.swing.JFrame {
                     .addComponent(jLabel3)
                     .addComponent(Durasi, 0, 227, Short.MAX_VALUE)
                     .addComponent(PilihKelas, 0, 227, Short.MAX_VALUE)
-                    .addComponent(PilihTanggal, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                    .addComponent(PilihTanggal, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(PilihJam, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addContainerGap(21, Short.MAX_VALUE))
         );
         jPanel1Layout.setVerticalGroup(
@@ -215,11 +241,13 @@ public class Sewa extends javax.swing.JFrame {
                 .addComponent(jLabel1)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(PilihKonsol, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 18, Short.MAX_VALUE)
                 .addComponent(jLabel2)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(PilihTanggal, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addComponent(PilihJam, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                 .addComponent(jLabel3)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(Durasi, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -229,7 +257,7 @@ public class Sewa extends javax.swing.JFrame {
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(totalTagihan)
                     .addComponent(jLabel5))
-                .addContainerGap(39, Short.MAX_VALUE))
+                .addGap(25, 25, 25))
         );
 
         jPanel2.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
@@ -243,7 +271,7 @@ public class Sewa extends javax.swing.JFrame {
         jLabel22.setForeground(new java.awt.Color(255, 255, 255));
         jLabel22.setIcon(new javax.swing.ImageIcon(getClass().getResource("/rentalconsole/BG/Group 7.png"))); // NOI18N
         jLabel22.setText("Selamat Datang :)");
-        jPanel2.add(jLabel22, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 6, 320, -1));
+        jPanel2.add(jLabel22, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 6, 320, 160));
 
         pesanbtn.setBackground(new java.awt.Color(116, 183, 241));
         pesanbtn.setFont(new java.awt.Font("Poppins", 1, 24)); // NOI18N
@@ -285,12 +313,17 @@ public class Sewa extends javax.swing.JFrame {
         // TODO add your handling code here:
     }//GEN-LAST:event_PilihKelasActionPerformed
 
-    public static void main(String args[]) {
+    private void PilihJamActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_PilihJamActionPerformed
+        // TODO add your handling code here:
+    }//GEN-LAST:event_PilihJamActionPerformed
+
+public static void main(String args[]) {
         java.awt.EventQueue.invokeLater(() -> new Sewa(1).setVisible(true));
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JComboBox<String> Durasi;
+    private javax.swing.JComboBox<String> PilihJam;
     private javax.swing.JComboBox<String> PilihKelas;
     private javax.swing.JComboBox<String> PilihKonsol;
     private com.toedter.calendar.JDateChooser PilihTanggal;

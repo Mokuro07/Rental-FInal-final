@@ -1,24 +1,48 @@
 package rentalconsole;
 
+import javax.swing.Timer;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 
 public class Dashboard extends javax.swing.JFrame {
 
-    private int idUser;
+private int idUser;
+    private Timer timer; // Pindahkan variabel timer kesini
 
     // CONSTRUCTOR
     public Dashboard() {
-        initComponents();
-        setLocationRelativeTo(null);
-        refreshData(); // Panggil fungsi load data
-        initActions();
+initComponents();
+        initCustom();
     }
 
-    public Dashboard(int idUser) {
-        this.idUser = idUser;
+public Dashboard(int idUser) {
+this.idUser = idUser;
         initComponents();
+        initCustom();
+    }
+
+private void initCustom() {
         setLocationRelativeTo(null);
-        refreshData(); // Panggil fungsi load data
+        refreshData(); 
         initActions();
+        startRealTimeClock(); // Tambahan: Tampilkan Tanggal Hari Ini
+        
+        // --- TIMER REAL-TIME REFRESH (5 Detik) ---
+        timer = new Timer(5000, new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                refreshData(); // Cek Database lagi
+            }
+        });
+        timer.start();
+    }
+
+private void startRealTimeClock() {
+        SimpleDateFormat formatter = new SimpleDateFormat("dd MMMM yyyy");
+        Date date = new Date();
+        this.setTitle("Dashboard Rental - Ketersediaan Tanggal: " + formatter.format(date));
     }
 
     // ===================== FUNGSI LOAD DATA DB ======================
@@ -38,17 +62,17 @@ public class Dashboard extends javax.swing.JFrame {
         // --- 2. UPDATE UI REGULER ---
         
         // PS5 Reguler
-        psregcount.setText(stokPs5Reg + " Unit");           // Label Angka Besar
+        psregcount.setText(stokPs5Reg +"");           // Label Angka Besar
         jLabel4.setText(stokPs5Reg > 0 ? "Tersedia" : "Habis"); // Label Status Kecil
         warnaiStatus(jLabel4, stokPs5Reg);                  // Ubah warna hijau/merah
 
         // Xbox Reguler
-        xboxregcount.setText(stokXboxReg + " Unit");
+        xboxregcount.setText(stokXboxReg +"");
         jLabel6.setText(stokXboxReg > 0 ? "Tersedia" : "Habis");
         warnaiStatus(jLabel6, stokXboxReg);
 
         // Nintendo Reguler
-        nitregcount.setText(stokNitReg + " Unit");
+        nitregcount.setText(stokNitReg +"");
         jLabel9.setText(stokNitReg > 0 ? "Tersedia" : "Habis");
         warnaiStatus(jLabel9, stokNitReg);
 
@@ -56,19 +80,19 @@ public class Dashboard extends javax.swing.JFrame {
         // --- 3. UPDATE UI VIP ---
 
         // PS5 VIP
-        psvipcount.setText(stokPs5Vip + " Unit");
+        psvipcount.setText(stokPs5Vip +"");
         jLabel12.setText(stokPs5Vip > 0 ? "Tersedia" : "Habis");
         warnaiStatus(jLabel12, stokPs5Vip);
 
         // Xbox VIP
-        xboxvipcount.setText(stokXboxVip + " Unit");
+        xboxvipcount.setText(stokXboxVip + "");
         jLabel15.setText(stokXboxVip > 0 ? "Tersedia" : "Habis");
         warnaiStatus(jLabel15, stokXboxVip);
 
         // Nintendo VIP (BAGIAN YANG TADINYA ERROR)
         // nitvipreg = Label Angka Besar (Font 24)
         // jLabel17  = Label Status Kecil (Font 14)
-        nitvipreg.setText(stokNitVip + " Unit");            // JANGAN TERBALIK
+        nitvipreg.setText(stokNitVip + "");            // JANGAN TERBALIK
         jLabel17.setText(stokNitVip > 0 ? "Tersedia" : "Habis"); 
         warnaiStatus(jLabel17, stokNitVip);
     }
@@ -103,6 +127,7 @@ public class Dashboard extends javax.swing.JFrame {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
+        evaluatorQuadCurve2D1 = new org.jdesktop.swing.animation.timing.evaluators.EvaluatorQuadCurve2D();
         jPanel3 = new javax.swing.JPanel();
         SewaBtn = new javax.swing.JLabel();
         jLabel23 = new javax.swing.JLabel();
@@ -412,27 +437,21 @@ public class Dashboard extends javax.swing.JFrame {
             .addGroup(jPanel4Layout.createSequentialGroup()
                 .addContainerGap()
                 .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(jPanel4Layout.createSequentialGroup()
-                        .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                            .addComponent(jLabel2, javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jLabel21, javax.swing.GroupLayout.Alignment.LEADING))
-                        .addContainerGap(241, Short.MAX_VALUE))
+                    .addComponent(jLabel2)
+                    .addComponent(jLabel21)
                     .addGroup(jPanel4Layout.createSequentialGroup()
                         .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(psreg, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(psV, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGap(18, 18, 18)
-                        .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                            .addGroup(javax.swing.GroupLayout.Alignment.LEADING, jPanel4Layout.createSequentialGroup()
-                                .addComponent(XboxV, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(18, 18, 18)
-                                .addComponent(NitV, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addContainerGap())
-                            .addGroup(jPanel4Layout.createSequentialGroup()
-                                .addComponent(XboxReg, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(18, 18, 18)
-                                .addComponent(NitReg, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                                .addGap(24, 24, 24))))))
+                        .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                            .addComponent(XboxV, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                            .addComponent(XboxReg, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                        .addGap(18, 18, 18)
+                        .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(NitV, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(NitReg, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                .addContainerGap(38, Short.MAX_VALUE))
         );
         jPanel4Layout.setVerticalGroup(
             jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -468,6 +487,7 @@ public class Dashboard extends javax.swing.JFrame {
     private javax.swing.JLabel SewaBtn;
     private javax.swing.JPanel XboxReg;
     private javax.swing.JPanel XboxV;
+    private org.jdesktop.swing.animation.timing.evaluators.EvaluatorQuadCurve2D evaluatorQuadCurve2D1;
     private javax.swing.JLabel jLabel11;
     private javax.swing.JLabel jLabel12;
     private javax.swing.JLabel jLabel13;

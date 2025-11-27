@@ -28,9 +28,8 @@ public class BerandaAdmin extends javax.swing.JFrame {
         jLabel2.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                // dispose();
-                // new DataTransaksi().setVisible(true); // Buat nanti kalau halaman transaksi sudah ada
-                JOptionPane.showMessageDialog(null, "Fitur Transaksi belum dibuat");
+                dispose(); // Tutup Beranda Admin
+                new Transaksi().setVisible(true); // Buka Halaman Transaksi
             }
         });
         

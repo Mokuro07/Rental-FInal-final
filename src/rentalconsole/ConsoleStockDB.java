@@ -6,70 +6,85 @@ import java.sql.ResultSet;
 
 public class ConsoleStockDB {
 
-    // ====================== GET SISA STOK ======================
-    public static int getSisaStok(String jenis, String kategori) {
-        int stok = 0;
-        String sql = "SELECT stok FROM rental_konsol WHERE jenis_konsol=? AND kategori=?";
-
-        // Syntax try(...) ini otomatis menutup koneksi (con) & statement (ps)
-        try (Connection con = ConnectorDB.configDB();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-
-            ps.setString(1, jenis);
-            ps.setString(2, kategori);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    stok = rs.getInt("stok");
-                }
-            }
-        } catch (Exception e) {
-            System.out.println("Error getSisaStok (" + jenis + "): " + e.getMessage());
-        }
-        return stok;
+    // Helper untuk mendapatkan Tanggal Hari Ini (Format: YYYY-MM-DD)
+    // Supaya kita bisa cek apakah unit sedang dipinjam HARI INI
+    private static java.sql.Date getTodayDate() {
+        return new java.sql.Date(System.currentTimeMillis());
     }
 
+// ====================== GET SISA STOK REAL-TIME (UPDATE) ======================
+    public static int getSisaStok(String jenis, String kategori) {
+        int totalAset = 0;
+        int sedangDisewa = 0;
+        
+        // 1. Ambil Total Aset Fisik
+        String sqlTotal = "SELECT stok FROM rental_konsol WHERE jenis_konsol=? AND kategori=?";
+        
+        // 2. Hitung yang sedang disewa HARI INI dan Statusnya MASIH AKTIF
+        // UPDATE: Tambahkan 'AND s.status_transaksi = 'AKTIF''
+        String sqlSewa = "SELECT COUNT(*) AS terpakai FROM sewa s " +
+                         "JOIN rental_konsol r ON s.id_konsol = r.id_konsol " +
+                         "WHERE r.jenis_konsol=? AND r.kategori=? " +
+                         "AND DATE(s.tanggal_sewa) = CURDATE() " +
+                         "AND s.status_transaksi = 'AKTIF'"; // <--- INI KUNCINYA
+
+        try (Connection con = ConnectorDB.configDB()) {
+            
+            // A. Cek Total Aset
+            try (PreparedStatement ps = con.prepareStatement(sqlTotal)) {
+                ps.setString(1, jenis);
+                ps.setString(2, kategori);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        totalAset = rs.getInt("stok");
+                    }
+                }
+            }
+
+            // B. Cek Yang Sedang Dipakai (Hanya yang AKTIF)
+            try (PreparedStatement ps2 = con.prepareStatement(sqlSewa)) {
+                ps2.setString(1, jenis);
+                ps2.setString(2, kategori);
+                try (ResultSet rs2 = ps2.executeQuery()) {
+                    if (rs2.next()) {
+                        sedangDisewa = rs2.getInt("terpakai");
+                    }
+                }
+            }
+
+        } catch (Exception e) {
+            System.out.println("Error Cek Stok: " + e.getMessage());
+        }
+
+        // 3. Stok Real-time
+        int sisa = totalAset - sedangDisewa;
+        return (sisa < 0) ? 0 : sisa;
+    }
+    
     // ====================== GET ID KONSOL ======================
     public static int getIdKonsol(String jenis, String kategori) {
+        int id = -1;
+        // Query cari ID berdasarkan jenis dan kategori
         String sql = "SELECT id_konsol FROM rental_konsol WHERE jenis_konsol=? AND kategori=?";
         
-        try (Connection con = ConnectorDB.configDB();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+        try (java.sql.Connection con = ConnectorDB.configDB();
+             java.sql.PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setString(1, jenis);
             ps.setString(2, kategori);
 
-            try (ResultSet rs = ps.executeQuery()) {
+            try (java.sql.ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
-                    return rs.getInt("id_konsol");
+                    id = rs.getInt("id_konsol");
                 }
             }
         } catch (Exception e) {
             System.out.println("Error getIdKonsol: " + e.getMessage());
         }
-        return -1; // Return -1 jika tidak ditemukan
+        return id; // Return ID, atau -1 kalau gagal
     }
 
-    // ====================== KURANGI STOK ========================
-    public static boolean kurangiStok(String jenis, String kategori, int jumlah) {
-        // Query aman: stok tidak akan minus
-        String sql = "UPDATE rental_konsol SET stok = stok - ? " +
-                     "WHERE jenis_konsol=? AND kategori=? AND stok >= ?";
-
-        try (Connection con = ConnectorDB.configDB();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-
-            ps.setInt(1, jumlah);
-            ps.setString(2, jenis);
-            ps.setString(3, kategori);
-            ps.setInt(4, jumlah); // Pastikan stok cukup (>= jumlah)
-
-            int updated = ps.executeUpdate();
-            return updated > 0; // Return true jika ada baris yang berubah
-
-        } catch (Exception e) {
-            System.out.println("Error kurangiStok: " + e.getMessage());
-            return false;
-        }
-    }
+    // ... (Method getIdKonsol dan kurangiStok biarkan tetap sama) ...
+    // Tapi method kurangiStok() sebenarnya jadi opsional jika kamu pakai sistem hitung real-time ini.
+    // Karena stok di tabel rental_konsol lebih baik dijadikan "Total Aset" yang statis.
 }
